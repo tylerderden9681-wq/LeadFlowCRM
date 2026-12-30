@@ -49,7 +49,7 @@ development.
 - Search by name and contact details
 - Lead pagination
 - Data analytics
-- [Business logic for application status](permitted_status_transitions.svg)
+- Business logic for application status
 
 ### Tech Stack
 
@@ -74,6 +74,48 @@ development.
 | DELETE | `/leads/{id}` | Delete a lead |
 
 ### Getting Started
+
+#### Create virtual environment
+
+Linux / MacOS:
+
+```bash
+python3 -m venv venv
+```
+
+Windows:
+
+```bash
+python -m venv venv
+```
+
+If the command above did not work because Python is not installed, use this command instead:
+
+```bash
+py -3.12 -m venv venv
+```
+
+#### Activate your virtual environment
+
+Commands vary slightly across different operating systems and terminals, so please use the commands applicable to your specific devices:
+
+- Linux / MacOS:
+
+  ```bash
+  source venv/bin/activate
+  ```
+
+- Windows:
+  - PowerShell:
+
+    ```bash
+    venv\Sciprts\activate
+    ```
+  - GitBash:
+  
+    ```bash
+    source venv/Scripts/activate
+    ```
 
 #### Install dependencies
 
@@ -132,8 +174,7 @@ LeadFlow CRM — это бэкенд-приложение, призванное 
 - Поиск по имени и контактам
 - Пагинация лидов
 - Аналитика данных
-- [Бизнес-логика для статуса заявки](permitted_status_transitions.svg)
-
+- Бизнес-логика для статуса заявки
 
 ### Технический стек
 
@@ -159,6 +200,48 @@ LeadFlow CRM — это бэкенд-приложение, призванное 
 | DELETE | `/leads/{id}` | Удалить клиента |
 
 ### Начните работу
+
+#### Создайте виртуальное окружение
+
+Linux / MacOS:
+
+```bash
+python3 -m venv venv
+```
+
+Windows:
+
+```bash
+python -m venv venv
+```
+
+Если команда выше не сработала по причине неустановленного Python, то воспользуйтесь командой:
+
+```bash
+py -3.12 -m venv venv
+```
+
+#### Активируйте виртуальное окружение
+
+В разных OC и терминалах команды немного отличаются, так что используйте команды, применимые для ваших устройств:
+
+- Linux / MacOS:
+
+  ```bash
+  source venv/bin/activate
+  ```
+
+- Windows:
+  - PowerShell:
+
+    ```bash
+    venv\Sciprts\activate
+    ```
+  - GitBash:
+
+    ```bash
+    source venv/Scripts/activate
+    ```
 
 #### Установите зависимости
 
