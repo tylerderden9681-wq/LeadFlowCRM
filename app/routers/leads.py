@@ -121,13 +121,39 @@ async def update_lead_data(
     lead_id: int,
     lead_data: LeadUpdateSchema
 ):
-    update_dict = lead_data.model_dump(exclude_unset=True)
-
-    if not update_dict:
+    if not lead_data.model_fields_set:
         raise HTTPException(
             status_code=400,
             detail="Нет данных для обновления"
         )
+
+    if "name" in lead_data.model_fields_set and lead_data.name is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Имя не может быть пустым (null)"
+        )
+
+    if "status" in lead_data.model_fields_set and lead_data.status is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Статус не может быть пустым (null)"
+        )
+
+    if "contact" in lead_data.model_fields_set and lead_data.contact is None:
+        raise HTTPException(
+            status_code=400,
+            detail="Контакт лида не может быть пустым (null)"
+        )
+
+    if "description" in lead_data.model_fields_set and (
+        lead_data.description is None
+    ):
+        raise HTTPException(
+            status_code=400,
+            detail="Описание не может быть пустым (null)"
+        )
+
+    update_dict = lead_data.model_dump(exclude_unset=True)
 
     result = await session.execute(select(LeadModel).where(
         LeadModel.id == lead_id
