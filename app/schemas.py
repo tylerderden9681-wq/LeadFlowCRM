@@ -1,5 +1,6 @@
 from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
+from datetime import datetime
 
 from app.models import LeadStatus
 
@@ -28,3 +29,28 @@ class LeadUpdateSchema(LeadBaseSchema):
     contact: LeadContact | None = None
     status: LeadStatus | None = None
     description: LeadDesc | None = None
+
+
+class LeadResponseSchema(LeadBaseSchema):
+    id: int
+    name: LeadName
+    contact: LeadContact
+    status: LeadStatus
+    description: LeadDesc
+    created_at: datetime
+
+
+class LeadStatsResponse(BaseModel):
+    total: int
+    new: int
+    in_progress: int
+    completed: int
+    cancelled: int
+    completion_rate: float
+
+
+class LeadListResponse(BaseModel):
+    total: int
+    limit: int
+    offset: int
+    items: list[LeadResponseSchema]

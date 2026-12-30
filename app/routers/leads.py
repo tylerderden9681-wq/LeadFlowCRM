@@ -2,7 +2,10 @@ from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select, delete, or_, func
 
 from app.database import SessionDep
-from app.schemas import LeadCreateSchema, LeadUpdateSchema
+from app.schemas import (
+    LeadCreateSchema, LeadUpdateSchema, LeadResponseSchema,
+    LeadStatsResponse
+)
 from app.models import LeadModel, LeadStatus
 
 router = APIRouter(
@@ -53,21 +56,27 @@ async def get_all_leads(
             )
         )
 
-    query = query.limit(limit).offset(offset)
+    query = (
+        query
+        .order_by(LeadModel.id.asc())
+        .limit(limit)
+        .offset(offset)
+    )
     result = await session.execute(query)
 
     query_total = select(func.count()).select_from(LeadModel)
     total_count = await session.scalar(query_total)
+    leads = result.scalars().all()
 
     return {
         "total": total_count,
         "limit": limit,
         "offset": offset,
-        "items": result.scalars().all()
+        "items": leads
     }
 
 
-@router.get("/stats")
+@router.get("/stats", response_model=LeadStatsResponse)
 async def get_stats(session: SessionDep):
     total_q = select(func.count()).select_from(LeadModel)
     new_q = select(func.count()).select_from(LeadModel).where(
@@ -103,7 +112,7 @@ async def get_stats(session: SessionDep):
     }
 
 
-@router.get("/{lead_id}", response_model=LeadCreateSchema)
+@router.get("/{lead_id}", response_model=LeadResponseSchema)
 async def get_specific_lead(session: SessionDep, lead_id: int):
     query = select(LeadModel).where(LeadModel.id == lead_id)
     result = await session.execute(query)
