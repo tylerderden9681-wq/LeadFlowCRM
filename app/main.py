@@ -1,9 +1,8 @@
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
-from routers.leads import router as leads_router
 
-from database import engine, Model
-from models import LeadModel
+from app.routers.leads import router as leads_router
+from app.database import engine, Model
 
 
 @asynccontextmanager
