@@ -1,9 +1,9 @@
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select, delete, or_, func
 
-from database import SessionDep
-from schemas import LeadCreateSchema, LeadUpdateSchema
-from models import LeadModel, LeadStatus
+from app.database import SessionDep
+from app.schemas import LeadCreateSchema, LeadUpdateSchema
+from app.models import LeadModel, LeadStatus
 
 router = APIRouter(
     prefix="/leads",
@@ -63,7 +63,7 @@ async def get_all_leads(
         "total": total_count,
         "limit": limit,
         "offset": offset,
-        "items": [result.scalars().all()]
+        "items": result.scalars().all()
     }
 
 

@@ -1,4 +1,4 @@
-from database import Model
+from app.database import Model
 import enum
 from datetime import datetime
 

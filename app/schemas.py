@@ -1,7 +1,7 @@
 from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field
 
-from models import LeadStatus
+from app.models import LeadStatus
 
 
 LeadName = Annotated[str, Field(min_length=1, max_length=100)]
