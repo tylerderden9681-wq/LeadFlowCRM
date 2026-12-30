@@ -45,6 +45,11 @@ development.
 - Request data validation
 - HTTP error handling
 - Interactive API documentation
+- Filtering by status
+- Search by name and contact details
+- Lead pagination
+- Data analytics
+- [Business logic for application status](permitted_status_transitions.svg)
 
 ### Tech Stack
 
@@ -63,6 +68,7 @@ development.
 |--------|----------|-------------|
 | POST | `/leads` | Create a lead |
 | GET | `/leads` | Get all leads |
+| GET | `/leads/stats` | Get statistics about leads |
 | GET | `/leads/{id}` | Get a specific lead |
 | PATCH | `/leads/{id}` | Update a lead |
 | DELETE | `/leads/{id}` | Delete a lead |
@@ -122,6 +128,12 @@ LeadFlow CRM — это бэкенд-приложение, призванное 
 - Проверка достоверности данных запроса
 - Обработка ошибок HTTP
 - Интерактивная документация API
+- Фильтрация по статусу
+- Поиск по имени и контактам
+- Пагинация лидов
+- Аналитика данных
+- [Бизнес-логика для статуса заявки](permitted_status_transitions.svg)
+
 
 ### Технический стек
 
@@ -141,6 +153,7 @@ LeadFlow CRM — это бэкенд-приложение, призванное 
 |--------|----------|-------------|
 | POST | `/leads` | Создать нового клиента |
 | GET | `/leads` | Получить всех клиентов |
+| GET | `/leads/stats` | Получить статистику по заявкам |
 | GET | `/leads/{id}` | Получить конкретного клиента |
 | PATCH | `/leads/{id}` | Обновить данные клиента |
 | DELETE | `/leads/{id}` | Удалить клиента |
@@ -177,6 +190,6 @@ uvicorn app.main:app --reload
 - [ ] Веб-дашборд
 - [ ] Поддержка работы с Docker
 
-### Цели Проекты
+### Цели Проекта
 
 Этот проект разрабатывается для изучения бэкэнд-разработки, автоматизации бизнес-процессов и архитектуры масштабируемых проектов и приложений

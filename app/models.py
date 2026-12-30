@@ -9,7 +9,8 @@ from sqlalchemy import Enum as SAEnum, func
 class LeadStatus(str, enum.Enum):
     NEW = "new"
     IN_PROGRESS = "in_progress"
-    CLOSED = "closed"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
 
 
 class LeadModel(Model):

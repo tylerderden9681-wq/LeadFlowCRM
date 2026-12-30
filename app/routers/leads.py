@@ -1,13 +1,24 @@
-from fastapi import APIRouter, HTTPException
-from sqlalchemy import select, update, delete
+from fastapi import APIRouter, HTTPException, Query
+from sqlalchemy import select, delete, or_, func
 
 from database import SessionDep
 from schemas import LeadCreateSchema, LeadUpdateSchema
-from models import LeadModel
+from models import LeadModel, LeadStatus
 
 router = APIRouter(
     prefix="/leads",
     tags=["Клиенты"]
+)
+
+FORBIDDEN_TRANSITIONS: set[tuple[LeadStatus, LeadStatus]] = (
+    (LeadStatus.NEW, LeadStatus.COMPLETED),
+    (LeadStatus.COMPLETED, LeadStatus.NEW),
+    (LeadStatus.CANCELLED, LeadStatus.COMPLETED),
+    (LeadStatus.COMPLETED, LeadStatus.CANCELLED),
+    (LeadStatus.COMPLETED, LeadStatus.IN_PROGRESS),
+    (LeadStatus.CANCELLED, LeadStatus.IN_PROGRESS),
+    (LeadStatus.CANCELLED, LeadStatus.NEW),
+    (LeadStatus.IN_PROGRESS, LeadStatus.NEW)
 )
 
 
@@ -22,11 +33,74 @@ async def create_lead(session: SessionDep, lead_data: LeadCreateSchema):
 
 
 @router.get("")
-async def get_all_leads(session: SessionDep):
+async def get_all_leads(
+    session: SessionDep,
+    status: LeadStatus = None,
+    search: str = None,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
     query = select(LeadModel)
+
+    if status is not None:
+        query = query.where(LeadModel.status == status)
+
+    if search:
+        query = query.where(
+            or_(
+                LeadModel.name.ilike(f"%{search}%"),
+                LeadModel.contact.ilike(f"%{search}%"),
+            )
+        )
+
+    query = query.limit(limit).offset(offset)
     result = await session.execute(query)
 
-    return result.scalars().all()
+    query_total = select(func.count()).select_from(LeadModel)
+    total_count = await session.scalar(query_total)
+
+    return {
+        "total": total_count,
+        "limit": limit,
+        "offset": offset,
+        "items": [result.scalars().all()]
+    }
+
+
+@router.get("/stats")
+async def get_stats(session: SessionDep):
+    total_q = select(func.count()).select_from(LeadModel)
+    new_q = select(func.count()).select_from(LeadModel).where(
+        LeadModel.status == "new"
+    )
+    in_progress_q = select(func.count()).select_from(LeadModel).where(
+        LeadModel.status == "in_progress"
+    )
+    completed_q = select(func.count()).select_from(LeadModel).where(
+        LeadModel.status == "completed"
+    )
+    cancalled_q = select(func.count()).select_from(LeadModel).where(
+        LeadModel.status == "cancelled"
+    )
+
+    total_count = await session.scalar(total_q)
+    new_count = await session.scalar(new_q)
+    in_progress_count = await session.scalar(in_progress_q)
+    completed_count = await session.scalar(completed_q)
+    cancalled_count = await session.scalar(cancalled_q)
+
+    completion_rate = 0
+    if total_count != 0:
+        completion_rate = completed_count / total_count * 100
+
+    return {
+        "total": total_count,
+        "new": new_count,
+        "in_progress": in_progress_count,
+        "completed": completed_count,
+        "cancelled": cancalled_count,
+        "completion_rate": completion_rate
+    }
 
 
 @router.get("/{lead_id}", response_model=LeadCreateSchema)
@@ -55,23 +129,30 @@ async def update_lead_data(
             detail="Нет данных для обновления"
         )
 
-    stmt = (
-        update(LeadModel)
-        .where(LeadModel.id == lead_id)
-        .values(**update_dict)
-    )
+    result = await session.execute(select(LeadModel).where(
+        LeadModel.id == lead_id
+    ))
+    lead = result.scalar_one_or_none()
 
-    result = await session.execute(stmt)
+    if lead is None:
+        raise HTTPException(status_code=404, detail="Клиент не найден")
 
-    if result.rowcount == 0:
+    new_status = update_dict.get("status")
+    if new_status is not None and (
+        (lead.status, new_status) in FORBIDDEN_TRANSITIONS
+    ):
         raise HTTPException(
-            status_code=404,
-            detail="Клиент не найден"
+            status_code=409,
+            detail=f"Переход из '{lead.status}' в '{new_status}'"
         )
 
-    await session.commit()
+    for field, value in update_dict.items():
+        setattr(lead, field, value)
 
-    return {"ok": True}
+    await session.commit()
+    await session.refresh(lead)
+
+    return lead
 
 
 @router.delete("/{lead_id}", status_code=204)
