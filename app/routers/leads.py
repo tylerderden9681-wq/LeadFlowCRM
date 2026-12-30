@@ -78,36 +78,32 @@ async def get_all_leads(
 
 @router.get("/stats", response_model=LeadStatsResponse)
 async def get_stats(session: SessionDep):
-    total_q = select(func.count()).select_from(LeadModel)
-    new_q = select(func.count()).select_from(LeadModel).where(
-        LeadModel.status == "new"
+    query = (
+        select(LeadModel.status, func.count())
+        .group_by(LeadModel.status)
     )
-    in_progress_q = select(func.count()).select_from(LeadModel).where(
-        LeadModel.status == "in_progress"
-    )
-    completed_q = select(func.count()).select_from(LeadModel).where(
-        LeadModel.status == "completed"
-    )
-    cancalled_q = select(func.count()).select_from(LeadModel).where(
-        LeadModel.status == "cancelled"
-    )
+    result = await session.execute(query)
 
-    total_count = await session.scalar(total_q)
-    new_count = await session.scalar(new_q)
-    in_progress_count = await session.scalar(in_progress_q)
-    completed_count = await session.scalar(completed_q)
-    cancalled_count = await session.scalar(cancalled_q)
+    counts = dict(result.all())
 
-    completion_rate = 0
+    new_count = counts.get(LeadStatus.NEW, 0)
+    in_progress_count = counts.get(LeadStatus.IN_PROGRESS, 0)
+    completed_count = counts.get(LeadStatus.COMPLETED, 0)
+    cancelled_count = counts.get(LeadStatus.CANCELLED, 0)
+
+    total_count = sum(counts.values())
+
+    completion_rate = 0.0
+
     if total_count != 0:
-        completion_rate = completed_count / total_count * 100
+        completion_rate = round(completed_count / total_count * 100, 2)
 
     return {
         "total": total_count,
         "new": new_count,
         "in_progress": in_progress_count,
         "completed": completed_count,
-        "cancelled": cancalled_count,
+        "cancelled": cancelled_count,
         "completion_rate": completion_rate
     }
 
