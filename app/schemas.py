@@ -1,5 +1,5 @@
 from typing import Annotated
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, model_validator
 from datetime import datetime
 
 from app.models import LeadStatus
@@ -29,6 +29,24 @@ class LeadUpdateSchema(LeadBaseSchema):
     contact: LeadContact | None = None
     status: LeadStatus | None = None
     description: LeadDesc | None = None
+
+    @model_validator(mode="after")
+    def validate_update_data(self) -> "LeadUpdateSchema":
+        if not self.model_fields_set:
+            raise ValueError("Нет данных для обновления")
+
+        field_labels = {
+            "name": "Имя",
+            "status": "Статус",
+            "contact": "Контакт лида",
+            "description": "Описание"
+        }
+        for field_name in self.model_fields_set:
+            if getattr(self, field_name) is None:
+                label = field_labels.get(field_name, field_name)
+                raise ValueError(f"{label} не может быть пустым (null)")
+
+        return self
 
 
 class LeadResponseSchema(LeadBaseSchema):

@@ -1,10 +1,11 @@
 from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy import select, delete, or_, func
+from fastapi import status
 
 from app.database import SessionDep
 from app.schemas import (
     LeadCreateSchema, LeadUpdateSchema, LeadResponseSchema,
-    LeadStatsResponse
+    LeadStatsResponse, LeadListResponse
 )
 from app.models import LeadModel, LeadStatus
 
@@ -13,19 +14,16 @@ router = APIRouter(
     tags=["Клиенты"]
 )
 
-FORBIDDEN_TRANSITIONS: set[tuple[LeadStatus, LeadStatus]] = (
-    (LeadStatus.NEW, LeadStatus.COMPLETED),
-    (LeadStatus.COMPLETED, LeadStatus.NEW),
-    (LeadStatus.CANCELLED, LeadStatus.COMPLETED),
-    (LeadStatus.COMPLETED, LeadStatus.CANCELLED),
-    (LeadStatus.COMPLETED, LeadStatus.IN_PROGRESS),
-    (LeadStatus.CANCELLED, LeadStatus.IN_PROGRESS),
-    (LeadStatus.CANCELLED, LeadStatus.NEW),
-    (LeadStatus.IN_PROGRESS, LeadStatus.NEW)
+PERMITTED_TRANSITIONS: tuple[tuple[LeadStatus, LeadStatus]] = (
+    (LeadStatus.NEW, LeadStatus.IN_PROGRESS),
+    (LeadStatus.NEW, LeadStatus.CANCELLED),
+
+    (LeadStatus.IN_PROGRESS, LeadStatus.COMPLETED),
+    (LeadStatus.IN_PROGRESS, LeadStatus.CANCELLED)
 )
 
 
-@router.post("")
+@router.post("", status_code=status.HTTP_201_CREATED)
 async def create_lead(session: SessionDep, lead_data: LeadCreateSchema):
     lead_dict = LeadModel(**lead_data.model_dump())
     session.add(lead_dict)
@@ -35,7 +33,11 @@ async def create_lead(session: SessionDep, lead_data: LeadCreateSchema):
     return lead_dict
 
 
-@router.get("")
+@router.get(
+        "",
+        response_model=LeadListResponse,
+        status_code=status.HTTP_200_OK
+    )
 async def get_all_leads(
     session: SessionDep,
     status: LeadStatus = None,
@@ -56,16 +58,17 @@ async def get_all_leads(
             )
         )
 
+    query_total = select(func.count()).select_from(query.subquery())
+    total_count = await session.scalar(query_total)
+
     query = (
         query
         .order_by(LeadModel.id.asc())
         .limit(limit)
         .offset(offset)
     )
-    result = await session.execute(query)
 
-    query_total = select(func.count()).select_from(LeadModel)
-    total_count = await session.scalar(query_total)
+    result = await session.execute(query)
     leads = result.scalars().all()
 
     return {
@@ -76,7 +79,11 @@ async def get_all_leads(
     }
 
 
-@router.get("/stats", response_model=LeadStatsResponse)
+@router.get(
+        "/stats",
+        response_model=LeadStatsResponse,
+        status_code=status.HTTP_200_OK
+    )
 async def get_stats(session: SessionDep):
     query = (
         select(LeadModel.status, func.count())
@@ -108,7 +115,11 @@ async def get_stats(session: SessionDep):
     }
 
 
-@router.get("/{lead_id}", response_model=LeadResponseSchema)
+@router.get(
+        "/{lead_id}",
+        response_model=LeadResponseSchema,
+        status_code=status.HTTP_200_OK
+    )
 async def get_specific_lead(session: SessionDep, lead_id: int):
     query = select(LeadModel).where(LeadModel.id == lead_id)
     result = await session.execute(query)
@@ -120,7 +131,11 @@ async def get_specific_lead(session: SessionDep, lead_id: int):
     return lead
 
 
-@router.patch("/{lead_id}")
+@router.patch(
+        "/{lead_id}",
+        response_model=LeadResponseSchema,
+        status_code=status.HTTP_200_OK
+    )
 async def update_lead_data(
     session: SessionDep,
     lead_id: int,
@@ -130,32 +145,6 @@ async def update_lead_data(
         raise HTTPException(
             status_code=400,
             detail="Нет данных для обновления"
-        )
-
-    if "name" in lead_data.model_fields_set and lead_data.name is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Имя не может быть пустым (null)"
-        )
-
-    if "status" in lead_data.model_fields_set and lead_data.status is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Статус не может быть пустым (null)"
-        )
-
-    if "contact" in lead_data.model_fields_set and lead_data.contact is None:
-        raise HTTPException(
-            status_code=400,
-            detail="Контакт лида не может быть пустым (null)"
-        )
-
-    if "description" in lead_data.model_fields_set and (
-        lead_data.description is None
-    ):
-        raise HTTPException(
-            status_code=400,
-            detail="Описание не может быть пустым (null)"
         )
 
     update_dict = lead_data.model_dump(exclude_unset=True)
@@ -170,7 +159,7 @@ async def update_lead_data(
 
     new_status = update_dict.get("status")
     if new_status is not None and (
-        (lead.status, new_status) in FORBIDDEN_TRANSITIONS
+        (lead.status, new_status) not in PERMITTED_TRANSITIONS
     ):
         raise HTTPException(
             status_code=409,
