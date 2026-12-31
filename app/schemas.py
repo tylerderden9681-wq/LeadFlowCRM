@@ -20,7 +20,6 @@ class LeadBaseSchema(BaseModel):
 class LeadCreateSchema(LeadBaseSchema):
     name: LeadName
     contact: LeadContact
-    status: LeadStatus = LeadStatus.NEW
     description: LeadDesc
 
 

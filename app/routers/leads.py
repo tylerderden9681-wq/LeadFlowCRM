@@ -17,13 +17,23 @@ router = APIRouter(
 PERMITTED_TRANSITIONS: tuple[tuple[LeadStatus, LeadStatus]] = (
     (LeadStatus.NEW, LeadStatus.IN_PROGRESS),
     (LeadStatus.NEW, LeadStatus.CANCELLED),
+    (LeadStatus.NEW, LeadStatus.NEW),
 
     (LeadStatus.IN_PROGRESS, LeadStatus.COMPLETED),
-    (LeadStatus.IN_PROGRESS, LeadStatus.CANCELLED)
+    (LeadStatus.IN_PROGRESS, LeadStatus.CANCELLED),
+    (LeadStatus.IN_PROGRESS, LeadStatus.IN_PROGRESS),
+
+    (LeadStatus.COMPLETED, LeadStatus.COMPLETED),
+
+    (LeadStatus.CANCELLED, LeadStatus.CANCELLED),
 )
 
 
-@router.post("", status_code=status.HTTP_201_CREATED)
+@router.post(
+        "",
+        status_code=status.HTTP_201_CREATED,
+        response_model=LeadResponseSchema
+    )
 async def create_lead(session: SessionDep, lead_data: LeadCreateSchema):
     lead_dict = LeadModel(**lead_data.model_dump())
     session.add(lead_dict)
@@ -141,12 +151,6 @@ async def update_lead_data(
     lead_id: int,
     lead_data: LeadUpdateSchema
 ):
-    if not lead_data.model_fields_set:
-        raise HTTPException(
-            status_code=400,
-            detail="Нет данных для обновления"
-        )
-
     update_dict = lead_data.model_dump(exclude_unset=True)
 
     result = await session.execute(select(LeadModel).where(
